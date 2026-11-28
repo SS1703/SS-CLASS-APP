@@ -26,11 +26,31 @@ jobs:
           html = urllib.request.urlopen("https://ss1703.github.io/SS-CLASS-2.0/").read().decode("utf-8")
           m = re.search(r"class=\"logo\" src=\"data:image/png;base64,([^\"]+)\"", html)
           logo = Image.open(io.BytesIO(base64.b64decode(m.group(1)))).convert("RGBA")
+
+          # Adaptive icon foreground (fills the circle/squircle nicely)
+          fg = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+          fg_logo = logo.resize((390, 390), Image.Resampling.LANCZOS)
+          fg.paste(fg_logo, (61, 61), fg_logo)
+          os.makedirs("app/src/main/res/drawable-xxxhdpi", exist_ok=True)
+          fg.save("app/src/main/res/drawable-xxxhdpi/ic_launcher_fg.png", "PNG")
+
+          # Fallback legacy icon
           bg = Image.new("RGBA", (512, 512), "#fbf5e8")
-          logo_r = logo.resize((480, 480), Image.Resampling.LANCZOS)
-          bg.paste(logo_r, (16, 16), logo_r)
+          bg_logo = logo.resize((480, 480), Image.Resampling.LANCZOS)
+          bg.paste(bg_logo, (16, 16), bg_logo)
           os.makedirs("app/src/main/res/mipmap-xxxhdpi", exist_ok=True)
           bg.convert("RGB").save("app/src/main/res/mipmap-xxxhdpi/ic_launcher.png", "PNG")
+
+          # Adaptive icon XMLs
+          os.makedirs("app/src/main/res/values", exist_ok=True)
+          with open("app/src/main/res/values/ic_bg.xml", "w") as f:
+              f.write("<resources><color name=\"ic_bg\">#fbf5e8</color></resources>")
+          os.makedirs("app/src/main/res/mipmap-anydpi-v26", exist_ok=True)
+          axml = "<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\"><background android:drawable=\"@color/ic_bg\"/><foreground android:drawable=\"@drawable/ic_launcher_fg\"/></adaptive-icon>"
+          with open("app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml", "w") as f:
+              f.write(axml)
+          with open("app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml", "w") as f:
+              f.write(axml)
           '
       - name: Build Debug APK
         run: |
