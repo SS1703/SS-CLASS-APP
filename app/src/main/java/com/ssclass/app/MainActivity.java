@@ -18,7 +18,7 @@ import androidx.appcompat.app.AppCompatActivity;
 public class MainActivity extends AppCompatActivity {
 
     // EKHANE TOMAR LIVE GITHUB PAGES LINK BOSHAO:
-    private static final String APP_URL = "https://YOUR_USERNAME.github.io/YOUR_REPO/";
+    private static final String APP_URL = "https://ss1703.github.io/SS-CLASS-2.0/";
 
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
