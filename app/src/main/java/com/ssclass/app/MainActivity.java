@@ -126,7 +126,7 @@ public class MainActivity extends AppCompatActivity {
             public void handleOnBackPressed() {
                 if (webView == null) { finish(); return; }
                 webView.evaluateJavascript("window.ssBack ? window.ssBack() : '0'", val -> {
-                    if (""1"".equals(val) || "1".equals(val)) return;
+                    if ("\"1\"".equals(val) || "1".equals(val)) return;
                     if (webView.canGoBack()) webView.goBack();
                     else { setEnabled(false); getOnBackPressedDispatcher().onBackPressed(); }
                 });
