@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -87,6 +88,8 @@ public class MainActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_main);
         webView = findViewById(R.id.webview);
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
 
         WebSettings ws = webView.getSettings();
@@ -170,5 +173,17 @@ public class MainActivity extends AppCompatActivity {
         });
 
         webView.loadUrl(APP_URL);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        try { CookieManager.getInstance().flush(); } catch (Exception ignored) {}
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        try { CookieManager.getInstance().flush(); } catch (Exception ignored) {}
     }
 }
