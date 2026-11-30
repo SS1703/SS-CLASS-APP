@@ -63,10 +63,7 @@ public class MainActivity extends AppCompatActivity {
     private final ActivityResultLauncher<Intent> filePickerLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             if (fileCallback == null) return;
-            Uri[] results = null;
-            if (result.getResultCode() == RESULT_OK && result.getData() != null && result.getData().getData() != null) {
-                results = new Uri[]{ result.getData().getData() };
-            }
+            Uri[] results = WebChromeClient.FileChooserParams.parseResult(result.getResultCode(), result.getData());
             fileCallback.onReceiveValue(results);
             fileCallback = null;
         });
@@ -106,7 +103,8 @@ public class MainActivity extends AppCompatActivity {
                 String url = request.getUrl().toString();
                 if (url.startsWith("upi:") || url.startsWith("phonepe:") || url.startsWith("tez:")
                     || url.startsWith("tel:") || url.startsWith("mailto:") || url.startsWith("sms:")
-                    || url.contains("wa.me/") || url.contains("meet.google.com") || url.contains("zoom.us")) {
+                    || url.contains("wa.me/") || url.contains("meet.google.com") || url.contains("zoom.us")
+                    || url.contains("studio.youtube.com") || url.contains("console.cloudinary.com")) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
                     } catch (Exception ignored) {}
@@ -170,6 +168,41 @@ public class MainActivity extends AppCompatActivity {
                     else { setEnabled(false); getOnBackPressedDispatcher().onBackPressed(); }
                 });
             }
+        });
+
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+            try {
+                if (url != null && url.startsWith("data:") && url.contains(",")) {
+                    String base64Part = url.substring(url.indexOf(",") + 1);
+                    byte[] bytes = android.util.Base64.decode(base64Part, android.util.Base64.DEFAULT);
+                    String ext = (mimetype != null && mimetype.contains("pdf")) ? ".pdf" : ".png";
+                    String fname = "SS-Class-" + System.currentTimeMillis() + ext;
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                        android.content.ContentValues cv = new android.content.ContentValues();
+                        cv.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fname);
+                        cv.put(android.provider.MediaStore.Downloads.MIME_TYPE, mimetype != null ? mimetype : "image/png");
+                        cv.put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS);
+                        Uri uri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                        if (uri != null) {
+                            try (java.io.OutputStream os = getContentResolver().openOutputStream(uri)) {
+                                if (os != null) os.write(bytes);
+                            }
+                            android.widget.Toast.makeText(this, "Saved to Downloads: " + fname, android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    } else {
+                        java.io.File dir = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS);
+                        if (dir != null) {
+                            java.io.File out = new java.io.File(dir, fname);
+                            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
+                                fos.write(bytes);
+                            }
+                            android.widget.Toast.makeText(this, "Saved: " + out.getName(), android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                } else if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                }
+            } catch (Exception ignored) {}
         });
 
         webView.loadUrl(APP_URL);
